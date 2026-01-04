@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D&D 5e — Средний урон и броски костей</title>
+  <style>
+    :root { color-scheme: dark light; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0; padding: 24px;
+      background: #0f1115; color: #e8e8ea;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    h1 { margin: 0 0 16px; font-size: 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+    .card {
+      background: #151924;
+      border: 1px solid #242a3a;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 18px; }
+    .muted { color: #b7bcc8; font-size: 13px; line-height: 1.35; }
+    label { display: block; margin: 10px 0 6px; font-size: 13px; color: #cfd3dd; }
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #2a3144;
+      background: #0f1320;
+      color: #e8e8ea;
+      outline: none;
+      font-size: 14px;
+    }
+    input:focus { border-color: #4b67ff; }
+    button {
+      cursor: pointer;
+      border: 1px solid #3a4cff;
+      background: #2a3cff;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    button:hover { filter: brightness(1.05); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .result {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0b0e17;
+      border: 1px solid #242a3a;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #2a3144;
+      background: rgba(255,255,255,.04);
+      font-size: 12px;
+      color: #cfd3dd;
+      margin-right: 6px;
+    }
+    .smallbtns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .smallbtns button { width: auto; padding: 10px 14px; }
+    .warn { color: #ffcd6b; }
+    .ok { color: #8cffb0; }
+
+    /* Dice group editor */
+    .groups { margin-top: 10px; display: grid; gap: 10px; }
+    .group {
+      border: 1px solid #242a3a;
+      background: rgba(255,255,255,.03);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .groupHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .groupTitle { font-size: 13px; color: #cfd3dd; }
+    .dangerBtn {
+      background: #24131a;
+      border-color: #5a2332;
+    }
+    .dangerBtn:hover { filter: brightness(1.08); }
+    .groupGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .groupGrid { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+    }
+    .hint { font-size: 12px; color: #b7bcc8; margin-top: 6px; }
+
+    /* Mode switch */
+    .modebar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .modebtn {
+      width: auto;
+      padding: 10px 14px;
+      background: #11162a;
+      border-color: #2a3144;
+    }
+    .modebtn.active {
+      background: #2a3cff;
+      border-color: #3a4cff;
+    }
+    .hidden { display: none !important; }
+
+    /* String input area */
+    .inlineBox {
+      border: 1px solid #242a3a;
+      background: rgba(255,255,255,.03);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>D&D 5e — Средний урон и броски костей</h1>
+
+    <div class="grid">
+
+      <!-- 1) Average Damage -->
+      <section class="card">
+        <h2>1) Средний урон по выражению (5e)</h2>
+        <div class="muted">
+          Введи выражение в стиле: <span class="pill">2d6+3</span>
+          <span class="pill">1d8+4+2d6</span>
+          <span class="pill">4d10-2</span><br/>
+          Среднее для <span class="pill">NdM</span> считается как <span class="pill">N · (M+1)/2</span>.
+        </div>
+
+        <label for="avgExpr">Выражение урона</label>
+        <input id="avgExpr" type="text" placeholder="например: 2d6+3 или 1d8+4+2d6" value="2d6+3"/>
+
+        <div class="smallbtns">
+          <button id="avgBtn">Посчитать средний урон</button>
+          <button id="avgClear" type="button" style="background:#11162a;border-color:#2a3144;">Очистить</button>
+        </div>
+
+        <div id="avgOut" class="result" aria-live="polite">—</div>
+      </section>
+
+      <!-- 2) Dice Roller -->
+      <section class="card">
+        <h2>2) Броски костей</h2>
+        <div class="muted">
+          Режимы: быстрый бросок одной кости или бросок нескольких разных костей (ручной или строкой).
+        </div>
+
+        <div class="modebar">
+          <button id="modeSingleBtn" type="button" class="modebtn active">Одна кость</button>
+          <button id="modeMultiBtn" type="button" class="modebtn">Несколько разных костей</button>
+        </div>
+
+        <!-- Single mode -->
+        <div id="singleMode">
+          <div class="row">
+            <div>
+              <label for="singleSides">Грани (M)</label>
+              <input id="singleSides" type="number" min="2" max="1000000" value="20" />
+            </div>
+            <div>
+              <label for="singleBonus">Бонус (опционально)</label>
+              <input id="singleBonus" type="number" value="0" />
+            </div>
+          </div>
+
+          <div class="smallbtns">
+            <button id="rollSingleBtn" type="button">Бросить dM</button>
+            <button id="rollSingle10Btn" type="button" style="background:#11162a;border-color:#2a3144;">Бросить dM ×10</button>
+          </div>
+
+          <div class="hint">Пример: d20 + 5, d100, d13.</div>
+        </div>
+
+        <!-- Multi mode -->
+        <div id="multiMode" class="hidden">
+
+          <!-- NEW: string input -->
+          <div class="inlineBox">
+            <div class="muted">
+              Быстрый ввод строкой (создаст группы и выставит общий бонус):
+              <span class="pill">2d6+1d8+3d4+5</span> <span class="pill">d20+7</span> <span class="pill">4d10-2</span>
+            </div>
+
+            <label for="multiExpr">Строка броска</label>
+            <input id="multiExpr" type="text" value="2d6+1d8+3d4+5" />
+
+            <div class="smallbtns">
+              <button id="applyMultiExprBtn" type="button">Применить строку</button>
+              <button id="clearMultiExprBtn" type="button" style="background:#11162a;border-color:#2a3144;">Очистить строку</button>
+            </div>
+
+            <div class="hint">Константы из строки суммируются в “Общий бонус”. (Напр. +5 или -2)</div>
+          </div>
+
+          <div class="smallbtns" style="margin-top:10px;">
+            <button id="addGroupBtn" type="button">+ Добавить группу костей</button>
+            <button id="resetGroupsBtn" type="button" style="background:#11162a;border-color:#2a3144;">Сбросить группы</button>
+          </div>
+
+          <div id="groups" class="groups"></div>
+
+          <label for="globalBonus">Общий бонус (для всего броска, может быть отрицательным)</label>
+          <input id="globalBonus" type="number" value="0"/>
+
+          <div class="smallbtns">
+            <button id="rollAllBtn" type="button">Бросить всё</button>
+            <button id="rollAll10Btn" type="button" style="background:#11162a;border-color:#2a3144;">Бросить всё ×10</button>
+          </div>
+
+          <div class="hint">Можно применить строку, а потом тонко поправить группы руками.</div>
+        </div>
+
+        <div class="smallbtns">
+          <button id="rollLogClear" type="button" style="background:#11162a;border-color:#2a3144;">Очистить лог</button>
+        </div>
+
+        <div id="rollOut" class="result" aria-live="polite">—</div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // ---------- helpers ----------
+    function randInt(min, max) { // inclusive
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function normalizeExpr(expr) {
+      return (expr || "")
+        .toLowerCase()
+        .replace(/[−–—]/g, "-")
+        .replace(/\s+/g, "")
+        .trim();
+    }
+
+    // Parses expression with +/-, terms are NdM or integer constant.
+    function parseExpression(exprRaw) {
+      const s = normalizeExpr(exprRaw);
+      if (!s) return { ok:false, error:"Пустая строка." };
+
+      const terms = [];
+      let i = 0;
+
+      while (i < s.length) {
+        let sign = +1;
+        if (s[i] === "+") { sign = +1; i++; }
+        else if (s[i] === "-") { sign = -1; i++; }
+
+        if (i >= s.length) return { ok:false, error:"Строка заканчивается на + или -." };
+
+        let start = i;
+        while (i < s.length && s[i] !== "+" && s[i] !== "-") i++;
+        const chunk = s.slice(start, i);
+
+        const diceMatch = chunk.match(/^(\d*)d(\d+)$/);
+        if (diceMatch) {
+          const nStr = diceMatch[1];
+          const mStr = diceMatch[2];
+          const n = nStr === "" ? 1 : Number(nStr);
+          const m = Number(mStr);
+
+          if (!Number.isFinite(n) || !Number.isFinite(m) || n <= 0 || m <= 1) {
+            return { ok:false, error:`Некорректная кость: "${chunk}" (нужно NdM, M>=2).` };
+          }
+          terms.push({ type:"dice", sign, n, m });
+          continue;
+        }
+
+        const intMatch = chunk.match(/^\d+$/);
+        if (intMatch) {
+          const value = Number(chunk);
+          terms.push({ type:"const", sign, value });
+          continue;
+        }
+
+        return { ok:false, error:`Не удалось распознать термин: "${chunk}".` };
+      }
+
+      return { ok:true, expr: s, terms };
+    }
+
+    function expectedValueOfTerms(terms) {
+      let ev = 0;
+      let breakdown = [];
+      for (const t of terms) {
+        if (t.type === "dice") {
+          const part = t.n * (t.m + 1) / 2;
+          ev += t.sign * part;
+          breakdown.push(`${t.sign < 0 ? "-" : "+"} ${t.n}d${t.m} → ${part.toFixed(3).replace(/\.?0+$/,"")}`);
+        } else {
+          ev += t.sign * t.value;
+          breakdown.push(`${t.sign < 0 ? "-" : "+"} ${t.value}`);
+        }
+      }
+      return { ev, breakdown };
+    }
+
+    function rollDice(n, m) {
+      const rolls = [];
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const r = randInt(1, m);
+        rolls.push(r);
+        sum += r;
+      }
+      return { rolls, sum };
+    }
+
+    // ---------- 1) average UI ----------
+    const avgExprEl = document.getElementById("avgExpr");
+    const avgOutEl  = document.getElementById("avgOut");
+    const avgBtn    = document.getElementById("avgBtn");
+    const avgClear  = document.getElementById("avgClear");
+
+    function runAverage() {
+      const parsed = parseExpression(avgExprEl.value);
+      if (!parsed.ok) {
+        avgOutEl.textContent = `⚠️ Ошибка: ${parsed.error}`;
+        avgOutEl.classList.remove("ok");
+        avgOutEl.classList.add("warn");
+        return;
+      }
+      const { ev, breakdown } = expectedValueOfTerms(parsed.terms);
+      const lines = [];
+      lines.push(`Выражение: ${parsed.expr}`);
+      lines.push(`Разбор:`);
+      lines.push(...breakdown.map(x => "  " + x));
+      lines.push("");
+      lines.push(`Средний урон (мат. ожидание): ${ev.toFixed(3).replace(/\.?0+$/,"")}`);
+
+      avgOutEl.textContent = lines.join("\n");
+      avgOutEl.classList.remove("warn");
+      avgOutEl.classList.add("ok");
+    }
+
+    avgBtn.addEventListener("click", runAverage);
+    avgExprEl.addEventListener("keydown", (e) => { if (e.key === "Enter") runAverage(); });
+    avgClear.addEventListener("click", () => { avgExprEl.value = ""; avgOutEl.textContent = "—"; });
+
+    // ---------- 2) dice roller ----------
+    const rollOutEl = document.getElementById("rollOut");
+    const rollLog = []; // shared log for both modes
+
+    function renderRollLog() {
+      if (rollLog.length === 0) { rollOutEl.textContent = "—"; return; }
+      rollOutEl.textContent = rollLog.slice(-20).join("\n\n");
+    }
+
+    // Mode switch
+    const modeSingleBtn = document.getElementById("modeSingleBtn");
+    const modeMultiBtn = document.getElementById("modeMultiBtn");
+    const singleModeEl = document.getElementById("singleMode");
+    const multiModeEl = document.getElementById("multiMode");
+
+    function setMode(mode) {
+      const isSingle = mode === "single";
+      singleModeEl.classList.toggle("hidden", !isSingle);
+      multiModeEl.classList.toggle("hidden", isSingle);
+      modeSingleBtn.classList.toggle("active", isSingle);
+      modeMultiBtn.classList.toggle("active", !isSingle);
+    }
+
+    modeSingleBtn.addEventListener("click", () => setMode("single"));
+    modeMultiBtn.addEventListener("click", () => setMode("multi"));
+
+    // Single mode
+    const singleSidesEl = document.getElementById("singleSides");
+    const singleBonusEl = document.getElementById("singleBonus");
+    const rollSingleBtn = document.getElementById("rollSingleBtn");
+    const rollSingle10Btn = document.getElementById("rollSingle10Btn");
+
+    function doSingleOnce() {
+      const m = Number(singleSidesEl.value);
+      const b = Number(singleBonusEl.value || 0);
+      if (!Number.isFinite(m) || m < 2 || m > 1000000) return { ok:false, error:"Грани M должны быть числом от 2 до 1 000 000." };
+      if (!Number.isFinite(b)) return { ok:false, error:"Бонус должен быть числом." };
+
+      const r = randInt(1, m);
+      const total = r + b;
+      return { ok:true, m, b, r, total };
+    }
+
+    function logSingle(res, idxLabel=null) {
+      const bonusStr = res.b ? (res.b > 0 ? ` + ${res.b}` : ` - ${Math.abs(res.b)}`) : "";
+      const prefix = idxLabel ? `${idxLabel} ` : "";
+      return `${prefix}d${res.m}${bonusStr}\n  бросок: ${res.r}\n  итог: ${res.total}`;
+    }
+
+    rollSingleBtn.addEventListener("click", () => {
+      const r = doSingleOnce();
+      if (!r.ok) {
+        rollOutEl.textContent = `⚠️ Ошибка: ${r.error}`;
+        rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+        return;
+      }
+      rollLog.push(logSingle(r));
+      rollOutEl.classList.remove("warn"); rollOutEl.classList.add("ok");
+      renderRollLog();
+    });
+
+    rollSingle10Btn.addEventListener("click", () => {
+      for (let i = 1; i <= 10; i++) {
+        const r = doSingleOnce();
+        if (!r.ok) {
+          rollOutEl.textContent = `⚠️ Ошибка: ${r.error}`;
+          rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+          return;
+        }
+        rollLog.push(logSingle(r, `×10[${i}]`));
+      }
+      rollOutEl.classList.remove("warn"); rollOutEl.classList.add("ok");
+      renderRollLog();
+    });
+
+    // Multi mode
+    const groupsEl = document.getElementById("groups");
+    const addGroupBtn = document.getElementById("addGroupBtn");
+    const resetGroupsBtn = document.getElementById("resetGroupsBtn");
+    const globalBonusEl = document.getElementById("globalBonus");
+    const rollAllBtn = document.getElementById("rollAllBtn");
+    const rollAll10Btn = document.getElementById("rollAll10Btn");
+    const rollLogClearBtn = document.getElementById("rollLogClear");
+
+    // NEW: string input elements
+    const multiExprEl = document.getElementById("multiExpr");
+    const applyMultiExprBtn = document.getElementById("applyMultiExprBtn");
+    const clearMultiExprBtn = document.getElementById("clearMultiExprBtn");
+
+    let groupIdSeq = 1;
+
+    function renumberGroups() {
+      const nodes = [...groupsEl.querySelectorAll(".group")];
+      nodes.forEach((node, idx) => {
+        const title = node.querySelector(".groupTitle");
+        if (title) title.textContent = `Группа #${idx + 1}`;
+      });
+    }
+
+    function makeGroup({n=1, m=6, b=0} = {}) {
+      const id = groupIdSeq++;
+      const div = document.createElement("div");
+      div.className = "group";
+      div.dataset.groupId = String(id);
+
+      div.innerHTML = `
+        <div class="groupHead">
+          <div class="groupTitle">Группа #${id}</div>
+          <button type="button" class="dangerBtn" data-action="remove">Удалить</button>
+        </div>
+
+        <div class="groupGrid">
+          <div>
+            <label>Количество (N)</label>
+            <input type="number" min="1" max="200" value="${n}" data-field="n" />
+          </div>
+          <div>
+            <label>Грани (M)</label>
+            <input type="number" min="2" max="1000000" value="${m}" data-field="m" />
+          </div>
+          <div>
+            <label>Бонус группы (опционально)</label>
+            <input type="number" value="${b}" data-field="b" />
+          </div>
+        </div>
+      `;
+
+      div.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.action === "remove") {
+          div.remove();
+          renumberGroups();
+        }
+      });
+
+      groupsEl.appendChild(div);
+      renumberGroups();
+    }
+
+    function readGroups() {
+      const nodes = [...groupsEl.querySelectorAll(".group")];
+      if (nodes.length === 0) return { ok:false, error:"Нет ни одной группы костей. Добавь хотя бы одну." };
+
+      const groups = [];
+      for (const node of nodes) {
+        const n = Number(node.querySelector('[data-field="n"]').value);
+        const m = Number(node.querySelector('[data-field="m"]').value);
+        const b = Number(node.querySelector('[data-field="b"]').value || 0);
+
+        if (!Number.isFinite(n) || !Number.isFinite(m) || n <= 0 || m <= 1) {
+          return { ok:false, error:"В группах должны быть корректные N (>=1) и M (>=2)." };
+        }
+        if (n > 200) return { ok:false, error:"Слишком много костей в одной группе (макс 200)." };
+        if (m > 1000000) return { ok:false, error:"Слишком большие грани (макс 1 000 000)." };
+
+        groups.push({ n, m, b });
+      }
+      return { ok:true, groups };
+    }
+
+    function doMultiOnce() {
+      const g = readGroups();
+      if (!g.ok) return g;
+
+      const globalBonus = Number(globalBonusEl.value || 0);
+      if (!Number.isFinite(globalBonus)) return { ok:false, error:"Общий бонус должен быть числом." };
+
+      const parts = [];
+      let sumDice = 0;
+      let sumGroupBonuses = 0;
+
+      for (const {n, m, b} of g.groups) {
+        const { rolls, sum } = rollDice(n, m);
+        sumDice += sum;
+        sumGroupBonuses += (Number.isFinite(b) ? b : 0);
+        parts.push({ n, m, b, rolls, sum });
+      }
+
+      const totalBonus = sumGroupBonuses + globalBonus;
+      const total = sumDice + totalBonus;
+
+      const label = parts
+        .map(p => `${p.n}d${p.m}${p.b ? (p.b>0?`+${p.b}`:`${p.b}`) : ""}`)
+        .join(" + ");
+
+      return { ok:true, label, parts, sumDice, totalBonus, total, globalBonus, sumGroupBonuses };
+    }
+
+    function formatMulti(res, prefix=null) {
+      const lines = [];
+      if (prefix) lines.push(prefix);
+      lines.push(res.label);
+      for (const p of res.parts) {
+        const bonusStr = p.b ? (p.b > 0 ? ` +${p.b}` : ` ${p.b}`) : "";
+        lines.push(`  ${p.n}d${p.m}${bonusStr}: [${p.rolls.join(", ")}] → ${p.sum}`);
+      }
+      lines.push(`  сумма костей: ${res.sumDice}`);
+      const bonusLineParts = [];
+      if (res.sumGroupBonuses) bonusLineParts.push(`бонусы групп: ${res.sumGroupBonuses}`);
+      if (res.globalBonus) bonusLineParts.push(`общий бонус: ${res.globalBonus}`);
+      lines.push(`  бонусы всего: ${res.totalBonus}${bonusLineParts.length ? ` (${bonusLineParts.join(", ")})` : ""}`);
+      lines.push(`  итог: ${res.total}`);
+      return lines.join("\n");
+    }
+
+    // NEW: apply string -> groups + global bonus
+    function applyMultiExpression() {
+      const parsed = parseExpression(multiExprEl.value);
+      if (!parsed.ok) {
+        rollOutEl.textContent = `⚠️ Ошибка в строке: ${parsed.error}`;
+        rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+        return;
+      }
+
+      // Collect dice terms into groups; constants into global bonus.
+      // If the string has negative dice terms, we refuse (rolling "-1d6" doesn't make sense).
+      // (You can still use negative constants, e.g. "-2".)
+      const diceTerms = [];
+      let bonus = 0;
+
+      for (const t of parsed.terms) {
+        if (t.type === "const") {
+          bonus += t.sign * t.value;
+        } else if (t.type === "dice") {
+          if (t.sign < 0) {
+            rollOutEl.textContent =
+              `⚠️ В строке есть отрицательная кость (-${t.n}d${t.m}).\n` +
+              `Для бросков это не поддерживается. Удали минус перед костью или перенеси минус в бонус.`;
+            rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+            return;
+          }
+          diceTerms.push({ n: t.n, m: t.m, b: 0 });
+        }
+      }
+
+      if (diceTerms.length === 0) {
+        rollOutEl.textContent = `⚠️ В строке нет костей (NdM). Пример: 2d6+1d8+5`;
+        rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+        return;
+      }
+
+      // Replace current groups with parsed ones
+      groupsEl.innerHTML = "";
+      for (const g of diceTerms) makeGroup(g);
+
+      globalBonusEl.value = String(bonus);
+
+      rollOutEl.classList.remove("warn"); rollOutEl.classList.add("ok");
+      // Optional: show confirmation
+      rollLog.push(`Применена строка: ${parsed.expr}\n  групп создано: ${diceTerms.length}\n  общий бонус: ${bonus}`);
+      renderRollLog();
+    }
+
+    applyMultiExprBtn.addEventListener("click", applyMultiExpression);
+    multiExprEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") applyMultiExpression();
+    });
+    clearMultiExprBtn.addEventListener("click", () => { multiExprEl.value = ""; });
+
+    // Multi roll buttons
+    rollAllBtn.addEventListener("click", () => {
+      const r = doMultiOnce();
+      if (!r.ok) {
+        rollOutEl.textContent = `⚠️ Ошибка: ${r.error}`;
+        rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+        return;
+      }
+      rollLog.push(formatMulti(r));
+      rollOutEl.classList.remove("warn"); rollOutEl.classList.add("ok");
+      renderRollLog();
+    });
+
+    rollAll10Btn.addEventListener("click", () => {
+      for (let i = 1; i <= 10; i++) {
+        const r = doMultiOnce();
+        if (!r.ok) {
+          rollOutEl.textContent = `⚠️ Ошибка: ${r.error}`;
+          rollOutEl.classList.remove("ok"); rollOutEl.classList.add("warn");
+          return;
+        }
+        rollLog.push(formatMulti(r, `×10[${i}]`));
+      }
+      rollOutEl.classList.remove("warn"); rollOutEl.classList.add("ok");
+      renderRollLog();
+    });
+
+    // Shared log controls
+    rollLogClearBtn.addEventListener("click", () => {
+      rollLog.length = 0;
+      renderRollLog();
+    });
+
+    addGroupBtn.addEventListener("click", () => makeGroup({n:1, m:6}));
+    resetGroupsBtn.addEventListener("click", () => {
+      groupsEl.innerHTML = "";
+      makeGroup({n:2, m:6});
+      makeGroup({n:1, m:8});
+      globalBonusEl.value = "0";
+    });
+
+    // init
+    runAverage();
+    makeGroup({n:2, m:6});
+    makeGroup({n:1, m:8});
+    renderRollLog();
+    setMode("single");
+  </script>
+</body>
+</html>
